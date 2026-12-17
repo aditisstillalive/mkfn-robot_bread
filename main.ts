@@ -481,6 +481,18 @@ function drawRobot(L: Layer, rnd: () => number) {
   }
   puff.blur(9);
   L.draw(puff);
+  // a powder coat settled on the top of the head: a ragged-edged cap of flour
+  const coat: [number, number][] = [];
+  for (let i = 0; i <= 26; i++) coat.push([-128 + i * (256 / 26), -78 + Math.sin(i * 1.7) * 6 + (rnd() - 0.5) * 8]);
+  const cap = P(hm).moveTo(-136, -76).quadTo(-130, -108, -70, -106).lineTo(70, -106).quadTo(130, -108, 136, -76);
+  for (const [x, y] of [...coat].reverse()) cap.lineTo(x, y);
+  fl.fill(cap, C('#ffffff', 0.7));
+  // floury finger-swipes across the face screen, where it wiped its "brow"
+  for (let k = 0; k < 3; k++)
+    fl.stroke([applyM(hm, -96, -26 + k * 12), applyM(hm, -46, -44 + k * 12), applyM(hm, 4, -52 + k * 12)], (t) => 7 * Math.sin(Math.PI * t) + 1, C('#ffffff', 0.42));
+  // powder on the shoulders' top edges
+  fl.stroke([[cx - 100, 684], [cx - 60, 664], [cx - 10, 658]], 9, C('#ffffff', 0.55));
+  fl.stroke([[cx + 100, 684], [cx + 60, 664], [cx + 20, 658]], 9, C('#ffffff', 0.55));
   // a floury hand-print smudged on the hat
   const [hx, hy] = applyM(tm, 50, -90);
   fl.fill(P().ellipse(hx, hy, 15, 18, 0.2), C('#f3e6d0', 0.9));
