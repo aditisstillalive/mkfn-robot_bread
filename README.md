@@ -6,9 +6,10 @@
 
 Entry for the make.fun bounty **One Image: A Friendly Robot Trying to Bake Bread**.
 
-A tiny, flour-dusted kitchen robot, fist on its hip and a self-awarded blue rosette on its apron,
-hoists its first sourdough loaf to the window light. The loaf is gloriously lopsided:
-one swollen side towers over the other, and the score has torn into a gaping blowout.
+A tiny, flour-dusted kitchen robot with a self-awarded blue rosette on its apron
+hoists its first sourdough loaf up beside its head with both hands. The flat-bottomed loaf is
+gloriously lopsided: one swollen side towers over the other, the score has torn into a gaping
+blowout, and a PERFECT! flag is planted in the tall side.
 On the counter, the open recipe book shows what the loaf was supposed to look like.
 
 ## Run

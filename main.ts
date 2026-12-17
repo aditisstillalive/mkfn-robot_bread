@@ -231,13 +231,16 @@ function drawEggAndPin(L: Layer) {
 }
 
 // ---------------------------------------------------------------- the loaf
-/** The hilariously lopsided sourdough: one side ballooned into a huge dome, the
- * other slumped flat and drooping, a wild burst "ear" along the score and white
- * flour rings left by the proofing basket. Local units: bottom edge near y=+88. */
+/** The hilariously lopsided sourdough: flat on the bottom, its right side
+ * ballooned into a tall dome while the left slumped low, a wild burst "ear" along
+ * the score and white flour rings from the proofing basket. Local units: 280 wide,
+ * flat bottom edge on y=0, tall side peaking near (70,-212). */
 const LOAF: [number, number][] = [
-  [-130, 86], [-156, 40], [-140, -20], [-90, -70], [-10, -140], [90, -200], [190, -208], [264, -164], [292, -94], [276, -34],
-  [238, 4], [214, 42], [170, 82], [40, 94],
+  [-128, 0], [-70, 0], [0, 0], [70, 0], [128, 0], [138, -36], [142, -100], [128, -164], [96, -204], [56, -216],
+  [16, -204], [-14, -172], [-36, -124], [-58, -100], [-90, -96], [-118, -82], [-134, -52], [-136, -22],
 ];
+/** Where the flag pick goes into the tall dome, in loaf-local units. */
+const LOAF_PEAK: [number, number] = [74, -200];
 const LOAF_CREAM = C('#f6d9a0'), CRUMB = C('#e8b468'), CRUST_TOP = C('#ebb565'), CRUST_MID = C('#c47a36');
 const CRUST_LOW = C('#6e3510'), CRUST_HI = C('#fbdc9c'), LIP = C('#94501c'), LIP_HI = C('#ffd08a');
 function drawLoaf(L: Layer, cx: number, cy: number, rot: number) {
@@ -248,22 +251,22 @@ function drawLoaf(L: Layer, cx: number, cy: number, rot: number) {
   L.fill(P(m).blob(LOAF), (x, y) => {
     const [lx, ly] = inv(m, x, y);
     const g = fbm(lx * 0.03, ly * 0.03, 21, 4);
-    const t = clamp((ly + 202) / 292);
+    const t = clamp((ly + 214) / 214);
     let c = mix(CRUST_TOP, CRUST_MID, smooth(0.1, 0.72, t));
-    c = mix(c, CRUST_LOW, smooth(0.7, 1, t) * 0.85);
+    c = mix(c, CRUST_LOW, smooth(0.78, 1, t) * 0.85);
     c = mix(c, CRUST_LOW, (g - 0.45) * 0.7);
     // the sad low shoulder baked darker
-    c = mix(c, CRUST_LOW, smooth(-60, -150, lx) * 0.3);
+    c = mix(c, CRUST_LOW, smooth(-40, -140, lx) * 0.3);
     // warm highlight on the big swollen dome
-    const hl = Math.hypot((lx - 90) / 120, (ly + 70) / 60);
+    const hl = Math.hypot((lx - 70) / 70, (ly + 130) / 60);
     return mix(c, CRUST_HI, (1 - smooth(0, 1, hl)) * 0.6);
   });
   // banneton flour rings over the dome, only where the dome is
-  for (let i = 0; i < 5; i++) {
-    const r = 46 + i * 30;
+  for (let i = 0; i < 4; i++) {
+    const r = 34 + i * 26;
     const pts: [number, number][] = [];
     for (let a = -3.0; a <= -0.1; a += 0.03) {
-      const lx = 130 + Math.cos(a) * r * 1.1, ly = -60 + Math.sin(a) * r * 0.9;
+      const lx = 80 + Math.cos(a) * r * 1.05, ly = -70 + Math.sin(a) * r * 1.1;
       if (insideBlob(LOAF, lx, ly, 16)) pts.push(at(lx, ly));
       else if (pts.length > 2) break;
     }
@@ -272,7 +275,7 @@ function drawLoaf(L: Layer, cx: number, cy: number, rot: number) {
   // blisters
   const r = rng(99);
   for (let i = 0; i < 60; i++) {
-    const lx = -190 + r() * 400, ly = -170 + r() * 250;
+    const lx = -150 + r() * 300, ly = -210 + r() * 205;
     if (!insideBlob(LOAF, lx, ly, 16)) continue;
     L.fill(P(m).circle(lx, ly, 1.5 + r() * 3), C('#4a1f06', 0.45));
     L.fill(P(m).circle(lx - 1, ly - 1.5, 1 + r()), C('#ffd79a', 0.5));
@@ -280,7 +283,7 @@ function drawLoaf(L: Layer, cx: number, cy: number, rot: number) {
   // the blowout: the score tore wide open along the swollen side, so a gash of
   // pale, holey open crumb bulges out under a curled crusty "ear"
   const N = 30;
-  const mid = (t: number): [number, number] => [-60 + t * 320, -112 - Math.sin(t * Math.PI) * 78 + t * 36];
+  const mid = (t: number): [number, number] => [-112 + t * 236, -62 - t * 118 - Math.sin(t * Math.PI) * 26];
   const up: [number, number][] = [], dn: [number, number][] = [];
   for (let i = 0; i <= N; i++) {
     const t = i / N;
@@ -289,7 +292,7 @@ function drawLoaf(L: Layer, cx: number, cy: number, rot: number) {
     const [x1, y1] = mid(Math.max(0, t - 0.01));
     const l = Math.hypot(x2 - x1, y2 - y1) || 1;
     const nx = -(y2 - y1) / l, ny = (x2 - x1) / l; // points "down/outward"
-    const w = 52 * Math.pow(Math.sin(Math.PI * t), 0.7);
+    const w = 40 * Math.pow(Math.sin(Math.PI * t), 0.7);
     up.push([x - nx * w * 0.25, y - ny * w * 0.25]);
     dn.push([x + nx * w * 0.75, y + ny * w * 0.75]);
   }
@@ -320,24 +323,24 @@ function drawLoaf(L: Layer, cx: number, cy: number, rot: number) {
   L.stroke([...edge], 3.2, C('#5e2c0c', 0.7), 1, true);
 }
 
-/** Steam wisps and pride sparkles around the fresh loaf (on a soft layer). */
+/** Steam wisps and pride sparkles around the fresh loaf (on a soft layer).
+ * (cx, cy) is the middle of the loaf's flat bottom. */
 function drawLoafAura(L: Layer, cx: number, cy: number) {
   const soft = new Layer(SIZE, SIZE, 1);
-  for (const [dx, ph] of [[-30, 0], [40, 1.7], [110, 3.1]] as [number, number][]) {
+  for (const [dx, top, ph] of [[-90, -100, 0], [-20, -170, 1.7], [130, -200, 3.1]] as [number, number, number][]) {
     const pts: [number, number][] = [];
     for (let i = 0; i <= 20; i++) {
       const t = i / 20;
-      pts.push([cx + dx + Math.sin(t * 7 + ph) * 16 + t * 10, cy - 150 - t * 140]);
+      pts.push([cx + dx + Math.sin(t * 7 + ph) * 14 + t * 10, cy + top - 20 - t * 110]);
     }
-    soft.stroke(pts, (t) => 18 * Math.sin(Math.PI * t), C('#ffffff', 0.8));
+    soft.stroke(pts, (t) => 16 * Math.sin(Math.PI * t), C('#ffffff', 0.8));
   }
   soft.blur(4);
   L.draw(soft);
-  sparkle(L, cx - 230, cy - 150, 26, C('#fff6c8'));
-  sparkle(L, cx + 230, cy - 90, 34, C('#fff6c8'));
-  sparkle(L, cx + 190, cy - 230, 18, C('#ffe27a'));
-  sparkle(L, cx - 150, cy - 250, 16, C('#ffe27a'));
-  sparkle(L, cx + 250, cy + 60, 14, C('#fff6c8'));
+  sparkle(L, cx + 196, cy - 220, 30, C('#fff6c8'));
+  sparkle(L, cx + 120, cy - 290, 16, C('#ffe27a'));
+  sparkle(L, cx - 120, cy - 150, 18, C('#ffe27a'));
+  sparkle(L, cx + 186, cy - 10, 14, C('#fff6c8'));
 }
 
 function inv(m: M, x: number, y: number): [number, number] {
@@ -375,7 +378,7 @@ function drawRobot(L: Layer, rnd: () => number) {
   L.fill(apron, C('#fff8ee'));
   L.fill(P().roundRect(cx - 34, 750, 68, 40, 8), C('#f2e4cc'));
   // the self-awarded blue rosette: proud of itself
-  const rx = cx + 30, ry = 716;
+  const rx = cx + 30, ry = 734;
   L.fill(P().moveTo(rx - 16, ry).lineTo(rx - 28, ry + 56).lineTo(rx - 16, ry + 48).lineTo(rx - 6, ry + 58).lineTo(rx - 2, ry), C('#2f63bd'));
   L.fill(P().moveTo(rx + 16, ry).lineTo(rx + 28, ry + 56).lineTo(rx + 16, ry + 48).lineTo(rx + 6, ry + 58).lineTo(rx + 2, ry), C('#2f63bd'));
   const ros: [number, number][] = [];
@@ -388,11 +391,16 @@ function drawRobot(L: Layer, rnd: () => number) {
   L.fill(P().circle(rx, ry, 15), C('#ffd75e'));
   L.stroke([[rx - 3, ry - 7], [rx + 1, ry - 10], [rx + 1, ry + 9]], 4, C('#b07a12'));
 
-  // left arm: fist planted on the hip, elbow out
-  L.stroke([[cx - 92, 700], [cx - 140, 740], [cx - 104, 780]], 26, PAL.steelDark);
-  L.stroke([[cx - 92, 700], [cx - 140, 740], [cx - 104, 780]], 18, PAL.steel);
-  L.fill(P().circle(cx - 102, 782, 20), PAL.tealDark);
-  L.fill(P().circle(cx - 104, 778, 16), PAL.teal);
+  // the loaf is hoisted with both hands, up to the right of the head: its flat
+  // bottom rests on the two grippers
+  const loafX = cx + 330, loafY = 594;
+  const handL: [number, number] = [loafX - 104, loafY + 8];
+  const handR: [number, number] = [loafX + 100, loafY + 8];
+
+  // left arm: reaches across the chest, tucked under the chin, to the loaf
+  const armL: [number, number][] = [[cx - 92, 700], [cx - 30, 690], [cx + 60, 684], handL];
+  L.stroke(armL, 26, PAL.steelDark);
+  L.stroke(armL, 18, PAL.steel);
 
   // head: a rounded mixer-shell, tilted back with pride
   const hm = T(cx + 6, 560, -0.1);
@@ -431,18 +439,18 @@ function drawRobot(L: Layer, rnd: () => number) {
   L.stroke([[-50, -30], [-56, -110]].map(([x, y]) => applyM(tm, x, y)), 4, C('#e6dccb'));
   L.stroke([[20, -30], [24, -130]].map(([x, y]) => applyM(tm, x, y)), 4, C('#e6dccb'));
 
-  // right arm: hoisting the loaf up high
+  // right arm: elbow out to the side, gripper under the loaf's tall end
   const sh: [number, number] = [cx + 96, 700];
-  const el: [number, number] = [cx + 190, 630];
-  const hand: [number, number] = [cx + 262, 522];
-  L.stroke([sh, el, hand], 26, PAL.steelDark);
-  L.stroke([sh, el, hand], 18, PAL.steel);
+  const el: [number, number] = [cx + 250, 700];
+  L.stroke([sh, el, handR], 26, PAL.steelDark);
+  L.stroke([sh, el, handR], 18, PAL.steel);
   L.fill(P().circle(el[0], el[1], 14), PAL.steelDark);
 
-  // the loaf, balanced on the upturned hand
-  drawLoaf(L, cx + 256, 436, -0.15);
-  drawLoafAura(L, cx + 300, 420);
-  // wobble marks: the top-heavy loaf teeters on three little fingers
+  // the loaf, flat bottom level on both grippers
+  const loafRot = -0.02;
+  drawLoaf(L, loafX, loafY, loafRot);
+  drawLoafAura(L, loafX, loafY);
+  // wobble marks: the top-heavy tall end teeters
   const wob = (ox: number, oy: number, dir: number) => {
     for (let k = 0; k < 2; k++) {
       const rr = 22 + k * 16, pts: [number, number][] = [];
@@ -450,13 +458,15 @@ function drawRobot(L: Layer, rnd: () => number) {
       L.stroke(pts, (t) => 5 * Math.sin(Math.PI * t) + 1, C('#6e3510', 0.8));
     }
   };
-  wob(cx + 560, 300, 1);
-  // its own toothpick flag, planted in the top: no doubt at all about this loaf
-  drawFlag(L, applyM(T(cx + 256, 436, -0.15), 150, -196), 'PERFECT!');
-  // gripper fingers over the loaf's bottom edge
-  L.fill(P().circle(hand[0], hand[1], 24), PAL.tealDark);
-  L.fill(P().circle(hand[0] - 2, hand[1] - 3, 20), PAL.teal);
-  for (const dx of [-16, 0, 16]) L.fill(P().roundRect(hand[0] + dx - 6, hand[1] - 38, 12, 26, 6), PAL.tealDark);
+  wob(loafX + 160, loafY - 110, 1);
+  // its own toothpick flag, planted in the tall side: no doubt at all about this loaf
+  drawFlag(L, applyM(T(loafX, loafY, loafRot), ...LOAF_PEAK), 'PERFECT!');
+  // gripper fingers curled up over the loaf's bottom edge, one hand each end
+  for (const hand of [handL, handR]) {
+    L.fill(P().circle(hand[0], hand[1], 24), PAL.tealDark);
+    L.fill(P().circle(hand[0] - 2, hand[1] - 3, 20), PAL.teal);
+    for (const dx of [-16, 0, 16]) L.fill(P().roundRect(hand[0] + dx - 6, hand[1] - 34, 12, 24, 6), PAL.tealDark);
+  }
 
   // flour dusting, painted on a soft layer so it reads as powder, not salt:
   // the head top, the screen cheek, shoulders, apron, feet, and on the loaf
@@ -469,9 +479,9 @@ function drawRobot(L: Layer, rnd: () => number) {
   dust(fl, rnd, [cx - 30, 790], 40, 22, 40);
   dust(fl, rnd, [cx + 60, feet - 12], 44, 10, 40);
   dust(fl, rnd, [cx - 56, feet - 12], 44, 10, 40);
-  dust(fl, rnd, [cx + 230, 370], 60, 26, 40);
-  dust(fl, rnd, [cx + 160, 625], 22, 16, 30);
-  dust(fl, rnd, [cx - 132, 735], 18, 18, 24);
+  dust(fl, rnd, [loafX + 50, loafY - 150], 44, 20, 34);
+  dust(fl, rnd, [el[0], el[1] - 6], 22, 14, 26);
+  dust(fl, rnd, [cx + 10, 686], 18, 10, 20);
   dust(fl, rnd, applyM(hm, 30, -52), 30, 9, 30);
   // a little cloud of flour still hanging in the air round its feet
   const puff = new Layer(SIZE, SIZE, 0.5);
