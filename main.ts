@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { Layer, Path, hex, mix, linear, radial, fbm, noise, rng, clamp, smooth } from './src/raster.ts';
 import type { RGBA, Paint } from './src/raster.ts';
 import { encodePNG } from './src/png.ts';
-import { textLines } from './src/letters.ts';
+import { textLines, textWidth } from './src/letters.ts';
 
 const SIZE = 1024;
 const SS = 3; // supersamples per pixel per axis
@@ -51,7 +51,7 @@ function drawWall(L: Layer) {
 }
 
 function drawWindow(L: Layer) {
-  const x = 560, y = 40, w = 420, h = 440;
+  const x = 40, y = 40, w = 330, h = 300;
   L.fill(P().roundRect(x - 22, y - 22, w + 44, h + 44, 18), PAL.woodDark);
   L.fill(P().roundRect(x - 14, y - 14, w + 28, h + 28, 14), PAL.wood);
   L.fill(P().rect(x, y, w, h), radial(x + w * 0.62, y + h * 0.42, w * 0.9, h * 0.9, [[0, C('#fffbe9')], [0.35, PAL.sky0], [1, PAL.sky1]]));
@@ -83,27 +83,58 @@ function drawWindow(L: Layer) {
   }
 }
 
+/** The retro wall oven the loaf just came out of: its dark, glowing window sits
+ * right behind the loaf so the golden crust reads against it. */
+function drawOven(L: Layer) {
+  const x = 596, y = 30, w = 410, h = 630;
+  L.fill(P().roundRect(x - 8, y - 8, w + 16, h + 16, 34), C('#b98a5c'));
+  L.fill(P().roundRect(x, y, w, h, 30), linear(x, 0, x + w, 0, [[0, C('#f4e3c6')], [0.5, C('#fff4e0')], [1, C('#e8d2ae')]]));
+  // control strip: knobs and a little clock
+  L.fill(P().roundRect(x + 20, y + 18, w - 40, 78, 18), C('#e4c9a0'));
+  for (let i = 0; i < 4; i++) {
+    const kx = x + 60 + i * 64;
+    L.fill(P().circle(kx, y + 57, 22), C('#c4503e'));
+    L.fill(P().circle(kx - 4, y + 52, 14), C('#e06a55'));
+    L.stroke([[kx, y + 57], [kx + 10 * Math.cos(i), y + 47]], 4, C('#fff1e2'));
+  }
+  L.fill(P().circle(x + w - 70, y + 57, 30), C('#fff8ec'));
+  L.stroke([[x + w - 70, y + 57], [x + w - 70, y + 37]], 4, C('#6b4a2e'));
+  L.stroke([[x + w - 70, y + 57], [x + w - 56, y + 64]], 4, C('#6b4a2e'));
+  // door handle
+  L.fill(P().roundRect(x + 60, y + 118, w - 120, 22, 11), C('#c9b392'));
+  L.fill(P().roundRect(x + 60, y + 116, w - 120, 14, 7), C('#f2e7d4'));
+  // the glowing window
+  const gx = x + 36, gy = y + 160, gw = w - 72, gh = 360;
+  L.fill(P().roundRect(gx - 10, gy - 10, gw + 20, gh + 20, 40), C('#8a6440'));
+  L.fill(P().roundRect(gx, gy, gw, gh, 32), radial(gx + gw / 2, gy + gh * 1.05, gw * 0.9, gh * 1.0, [[0, C('#ffb347')], [0.45, C('#e0621f')], [1, C('#3a1606')]]));
+  for (let i = 0; i < 2; i++) L.stroke([[gx + 14, gy + 120 + i * 120], [gx + gw - 14, gy + 120 + i * 120]], 5, C('#5a2a10', 0.8));
+  for (let i = 0; i < 3; i++) {
+    const pts: [number, number][] = [];
+    for (let k = 0; k <= 30; k++) pts.push([gx + 24 + (k / 30) * (gw - 48), gy + gh - 34 - i * 10 + Math.sin(k * 1.1) * 3]);
+    L.stroke(pts, 4, C('#ffde7a', 0.9 - i * 0.25));
+  }
+  L.fill(P().moveTo(gx + 20, gy + 20).lineTo(gx + 120, gy + 20).lineTo(gx + 40, gy + 140).lineTo(gx + 20, gy + 140), C('#ffffff', 0.12));
+}
+
 function drawShelf(L: Layer) {
-  // open shelf with jars on the left wall
-  L.fill(P().roundRect(20, 300, 470, 22, 6), PAL.woodDark);
-  L.fill(P().roundRect(20, 296, 470, 14, 6), PAL.woodLite);
+  // a few jars along the window sill
   const jars: [number, number, number, string, string][] = [
-    [50, 90, 150, '#f6efe2', 'FLOUR'], [160, 70, 110, '#f3d9a3', ''], [250, 60, 130, '#d9a86a', ''], [330, 80, 96, '#f1b9a2', ''], [420, 55, 120, '#e9e2cc', ''],
+    [170, 60, 110, '#f6efe2', ''], [240, 54, 84, '#f3d9a3', ''], [306, 50, 98, '#d9a86a', ''],
   ];
   for (const [jx, jw, jh, col] of jars) {
-    const top = 296 - jh;
+    const top = 352 - jh;
     L.fill(P().roundRect(jx, top, jw, jh, 14), C('#ffffff', 0.35));
     L.fill(P().roundRect(jx + 5, top + jh * 0.25, jw - 10, jh * 0.72, 10), C(col));
     L.fill(P().roundRect(jx - 3, top - 14, jw + 6, 20, 6), C('#b9733d'));
     L.fill(P().roundRect(jx + 8, top + 10, 8, jh - 30, 4), C('#ffffff', 0.45));
   }
   // hanging utensils
-  L.fill(P().rect(40, 380, 430, 8), PAL.steelDark);
-  for (let i = 0; i < 5; i++) {
-    const ux = 80 + i * 85;
-    L.stroke([[ux, 384], [ux, 470]], 8, PAL.steel);
-    if (i % 2) L.fill(P().ellipse(ux, 490, 22, 30), PAL.steel);
-    else L.fill(P().roundRect(ux - 18, 466, 36, 50, 8), PAL.steelDark);
+  L.fill(P().rect(40, 410, 500, 8), PAL.steelDark);
+  for (let i = 0; i < 6; i++) {
+    const ux = 70 + i * 88;
+    L.stroke([[ux, 414], [ux, 490]], 8, PAL.steel);
+    if (i % 2) L.fill(P().ellipse(ux, 510, 22, 30), C('#d98b52'));
+    else L.fill(P().roundRect(ux - 18, 486, 36, 50, 8), PAL.steelDark);
   }
 }
 
@@ -204,8 +235,8 @@ function drawEggAndPin(L: Layer) {
  * other slumped flat and drooping, a wild burst "ear" along the score and white
  * flour rings left by the proofing basket. Local units: bottom edge near y=+88. */
 const LOAF: [number, number][] = [
-  [-130, 86], [-152, 54], [-146, 4], [-116, -58], [-64, -128], [6, -180], [88, -206], [170, -196], [230, -152], [260, -84],
-  [252, -14], [216, 44], [160, 82], [60, 92], [-40, 92],
+  [-130, 86], [-156, 40], [-140, -20], [-90, -70], [-10, -140], [90, -200], [190, -208], [264, -164], [292, -94], [276, -34],
+  [238, 4], [214, 42], [170, 82], [40, 94],
 ];
 const LOAF_CREAM = C('#f6d9a0'), CRUMB = C('#e8b468'), CRUST_TOP = C('#ebb565'), CRUST_MID = C('#c47a36');
 const CRUST_LOW = C('#6e3510'), CRUST_HI = C('#fbdc9c'), LIP = C('#94501c'), LIP_HI = C('#ffd08a');
@@ -224,7 +255,7 @@ function drawLoaf(L: Layer, cx: number, cy: number, rot: number) {
     // the sad low shoulder baked darker
     c = mix(c, CRUST_LOW, smooth(-60, -150, lx) * 0.3);
     // warm highlight on the big swollen dome
-    const hl = Math.hypot((lx - 126) / 110, (ly + 150) / 62);
+    const hl = Math.hypot((lx - 90) / 120, (ly + 70) / 60);
     return mix(c, CRUST_HI, (1 - smooth(0, 1, hl)) * 0.6);
   });
   // banneton flour rings over the dome, only where the dome is
@@ -249,7 +280,7 @@ function drawLoaf(L: Layer, cx: number, cy: number, rot: number) {
   // the blowout: the score tore wide open along the swollen side, so a gash of
   // pale, holey open crumb bulges out under a curled crusty "ear"
   const N = 30;
-  const mid = (t: number): [number, number] => [-70 + t * 316, -118 - Math.sin(t * Math.PI) * 74 + t * 70];
+  const mid = (t: number): [number, number] => [-60 + t * 320, -112 - Math.sin(t * Math.PI) * 78 + t * 36];
   const up: [number, number][] = [], dn: [number, number][] = [];
   for (let i = 0; i <= N; i++) {
     const t = i / N;
@@ -409,8 +440,19 @@ function drawRobot(L: Layer, rnd: () => number) {
   L.fill(P().circle(el[0], el[1], 14), PAL.steelDark);
 
   // the loaf, balanced on the upturned hand
-  drawLoaf(L, cx + 262, 432, -0.06);
+  drawLoaf(L, cx + 256, 436, -0.15);
   drawLoafAura(L, cx + 300, 420);
+  // wobble marks: the top-heavy loaf teeters on three little fingers
+  const wob = (ox: number, oy: number, dir: number) => {
+    for (let k = 0; k < 2; k++) {
+      const rr = 22 + k * 16, pts: [number, number][] = [];
+      for (let a = -0.7; a <= 0.7; a += 0.1) pts.push([ox + dir * Math.cos(a) * rr, oy + Math.sin(a) * rr]);
+      L.stroke(pts, (t) => 5 * Math.sin(Math.PI * t) + 1, C('#6e3510', 0.8));
+    }
+  };
+  wob(cx + 560, 300, 1);
+  // its own toothpick flag, planted in the top: no doubt at all about this loaf
+  drawFlag(L, applyM(T(cx + 256, 436, -0.15), 150, -196), 'PERFECT!');
   // gripper fingers over the loaf's bottom edge
   L.fill(P().circle(hand[0], hand[1], 24), PAL.tealDark);
   L.fill(P().circle(hand[0] - 2, hand[1] - 3, 20), PAL.teal);
@@ -428,12 +470,39 @@ function drawRobot(L: Layer, rnd: () => number) {
   dust(fl, rnd, [cx + 60, feet - 12], 44, 10, 40);
   dust(fl, rnd, [cx - 56, feet - 12], 44, 10, 40);
   dust(fl, rnd, [cx + 230, 370], 60, 26, 40);
+  dust(fl, rnd, [cx + 160, 625], 22, 16, 30);
+  dust(fl, rnd, [cx - 132, 735], 18, 18, 24);
+  dust(fl, rnd, applyM(hm, 30, -52), 30, 9, 30);
+  // a little cloud of flour still hanging in the air round its feet
+  const puff = new Layer(SIZE, SIZE, 0.5);
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI, d = 60 + rnd() * 110;
+    puff.fill(P().circle(cx - 20 + Math.cos(a) * d * 1.3, feet - 20 - Math.sin(a) * d * 0.35, 16 + rnd() * 20), C('#ffffff', 0.22));
+  }
+  puff.blur(9);
+  L.draw(puff);
   // a floury hand-print smudged on the hat
   const [hx, hy] = applyM(tm, 50, -90);
   fl.fill(P().ellipse(hx, hy, 15, 18, 0.2), C('#f3e6d0', 0.9));
   for (let k = 0; k < 4; k++) fl.fill(P(T(hx, hy, -0.7 + k * 0.45)).roundRect(-4, -38, 8, 22, 4), C('#f3e6d0', 0.9));
   fl.blur(1.4);
   L.draw(fl);
+}
+
+function drawFlag(L: Layer, base: [number, number], word: string) {
+  const [bx, by] = base;
+  const top: [number, number] = [bx - 12, by - 150];
+  L.stroke([base, top], 5, C('#d9b27a'));
+  L.stroke([[bx - 1, by], [top[0] - 1, top[1]]], 2, C('#fff0d0', 0.8));
+  const h = 30, tw = textWidth(word, h);
+  // the pennant flies to the left of the pick, a notched swallow-tail at its end
+  const fw = tw + 44, fh = h + 26, fx = top[0] - 2 - fw, fy = top[1] - 2;
+  const shape = (p: Path) => p.moveTo(fx + fw, fy).lineTo(fx, fy + 4).lineTo(fx + 12, fy + fh / 2 + 2).lineTo(fx, fy + fh).lineTo(fx + fw, fy + fh - 2);
+  L.fill(shape(P(T(4, 5))), C('#3a1d08', 0.25));
+  const flag = shape(P());
+  L.fill(flag, C('#fffaf0'));
+  L.stroke(flag.polys[0], 4, C('#d2453a'), 1, true);
+  for (const line of textLines(word, fx + 26, fy + 13, h)) L.stroke(line, 5, C('#d2453a'));
 }
 
 function dust(L: Layer, rnd: () => number, at: [number, number], rx: number, ry: number, n: number) {
@@ -461,8 +530,9 @@ function drawFootprints(L: Layer) {
 function drawLight(L: Layer) {
   const glow = new Layer(SIZE, SIZE, 0.5);
   // warm window beam slanting down across the robot
-  glow.fill(P().poly([[600, 60], [960, 60], [640, 960], [150, 960]]), C('#fff1c4', 0.16));
-  glow.fill(P().circle(860, 200, 200), C('#fff3cf', 0.3));
+  glow.fill(P().poly([[40, 40], [370, 40], [760, 960], [300, 960]]), C('#fff1c4', 0.16));
+  glow.fill(P().circle(220, 180, 180), C('#fff3cf', 0.3));
+  glow.fill(P().circle(800, 360, 220), C('#ff9a3c', 0.14));
   glow.blur(40);
   L.draw(glow, 1, 'screen');
 }
@@ -491,6 +561,7 @@ function render(): Buffer {
   drawWall(L);
   drawWindow(L);
   drawShelf(L);
+  drawOven(L);
   drawCounter(L);
   L.blur(3.2); // depth of field: the room falls softly out of focus
   drawLight(L); // window light falls on the room, behind the characters
