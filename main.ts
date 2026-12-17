@@ -253,10 +253,10 @@ function drawLoaf(L: Layer, cx: number, cy: number, rot: number) {
     const g = fbm(lx * 0.03, ly * 0.03, 21, 4);
     const t = clamp((ly + 214) / 214);
     let c = mix(CRUST_TOP, CRUST_MID, smooth(0.1, 0.72, t));
-    c = mix(c, CRUST_LOW, smooth(0.78, 1, t) * 0.85);
+    c = mix(c, CRUST_LOW, smooth(0.78, 1, t) * 0.45);
     c = mix(c, CRUST_LOW, (g - 0.45) * 0.7);
     // the sad low shoulder baked darker
-    c = mix(c, CRUST_LOW, smooth(-40, -140, lx) * 0.3);
+    c = mix(c, CRUST_LOW, smooth(-40, -140, lx) * 0.15);
     // warm highlight on the big swollen dome
     const hl = Math.hypot((lx - 70) / 70, (ly + 130) / 60);
     return mix(c, CRUST_HI, (1 - smooth(0, 1, hl)) * 0.6);
